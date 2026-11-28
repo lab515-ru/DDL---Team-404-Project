@@ -20,7 +20,8 @@ source /pscratch/sd/l/leana_ab/perlmutter-class/dist_dl/bin/activate
 
 cd "$U/github-work"
 
-RUN=wildtrack_600_${SLURM_JOB_ID}
+STEPS=${STEPS:-600}
+RUN=wildtrack_${STEPS}_${SLURM_JOB_ID}
 
 srun torchrun --standalone --nnodes=1 --nproc-per-node=4 \
   train_fsdp.py \
@@ -35,10 +36,10 @@ srun torchrun --standalone --nnodes=1 --nproc-per-node=4 \
   --grid_h 360 --grid_w 120 \
   --batch_per_gpu 8 \
   --workers 8 \
-  --steps 600 \
+  --steps "$STEPS" \
   --holdout 40 \
   --gap 5 \
-  --ckpt_every 600 \
+  --ckpt_every "$STEPS" \
   --prof_start 40 \
   --prof_steps 3 \
   --stats_skip 10 \
