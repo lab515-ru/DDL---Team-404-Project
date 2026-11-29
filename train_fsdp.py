@@ -3,36 +3,27 @@
 Multi-view ViT people-localization training with FSDP, plus performance tracking
 (latency, bandwidth, memory/compute-bound indicators, node-hours) for later comparison.
 
-Launch (per node, inside an sbatch job):
-    srun --ntasks-per-node=1 torchrun --nnodes=$SLURM_NNODES --nproc-per-node=4 \
-         --rdzv-backend=c10d --rdzv-endpoint=$(hostname):29500 \
-         train_fsdp.py --model vit_base_patch16_224 --steps 500 --run_name vitb_fsdp_1n
-
-    sbatch hints:  #SBATCH --requeue   #SBATCH --signal=B:USR1@120
-    (the script saves a checkpoint on SIGUSR1 and exits; rerun the same command to resume)
+Launch (single node):
+    torchrun --standalone --nproc-per-node=4 train_fsdp.py --model vit_base_patch16_224 --steps 500 --run_name x
+Two nodes:
+    srun --ntasks-per-node=1 torchrun --nnodes=2 --nproc-per-node=4 --rdzv-backend=c10d \
+         --rdzv-endpoint=$(hostname):29500 train_fsdp.py ...
+The script saves a checkpoint on SIGUSR1 and exits; rerun the same command to resume.
+NOTE: if --ckpt_dir already holds a checkpoint at step >= --steps, no training happens (evaluation only).
 
 Edge-vs-central latency / bandwidth benchmark (single GPU, no training):
     python train_fsdp.py --bench_only --model vit_base_patch16_224 --views 4 --fps 10
 
-What it records (rank 0, in <log_dir>/<run_name>/):
-    metrics.jsonl   per-step: data / forward / backward / optimizer / total time, loss,
-                    samples/s, peak memory, MFU
-    summary.json    averages, p50/p95 step latency, NCCL kernel time per step (profiled window),
-                    estimated communication volume and effective bandwidth, NCCL microbenchmark
-                    (all-reduce / all-gather / reduce-scatter bus bandwidth), GPU and memory-
-                    controller utilization (pynvml), estimated DDP-equivalent comm and memory,
-                    node-hours for this segment
-    <node_hours_csv> one appended row per job segment (shared tracker)
-
-Caveats: see the notes next to NotImplementedError (real data) and the fuse() stub (calibrated
-ground-plane projection). Requires torch >= 2.2 and timm. Perlmutter compute nodes usually have no
-internet, so download pretrained weights on a login node and pass --pretrained_path.
+Records (rank 0, in <log_dir>/<run_name>/): metrics.jsonl, summary.json, eval_multi.json,
+eval_hist.jsonl (mid-training validation), and one row in <node_hours_csv>.
 """
 import argparse
 import csv
 import getpass
 import json
+import math
 import os
+import shutil
 import signal
 import threading
 import time
@@ -49,7 +40,7 @@ from torch.distributed.checkpoint.state_dict import get_state_dict, set_state_di
 from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from torch.distributed.fsdp import MixedPrecision, ShardingStrategy
 from torch.distributed.fsdp.wrap import transformer_auto_wrap_policy
-from torch.utils.data import DataLoader, Dataset, DistributedSampler
+from torch.utils.data import DataLoader, Dataset, DistributedSampler, Subset
 
 import timm
 from timm.models.vision_transformer import Block
@@ -68,6 +59,8 @@ def parse():
     p.add_argument("--dom_holdout", type=int, default=40)
     p.add_argument("--eval_split", default="val", choices=["val", "test"])
     p.add_argument("--val_stride", type=int, default=1)
+    p.add_argument("--val_stride_mid", type=int, default=16, help="stride for mid-training validation")
+    p.add_argument("--eval_every", type=int, default=0, help="multi mode: validate every N steps (0 = only at end)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--mmp_scene", default=None)
     p.add_argument("--mmp_train", default="", help="comma list of cache stems")
@@ -90,8 +83,16 @@ def parse():
     p.add_argument("--proj_ch", type=int, default=64)
     p.add_argument("--batch_per_gpu", type=int, default=2)
     p.add_argument("--steps", type=int, default=200)
-    p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--lr", type=float, default=1e-4, help="lr for projection + head")
+    p.add_argument("--lr_backbone", type=float, default=None, help="lr for the ViT encoder (default: same as --lr)")
+    p.add_argument("--sched", default="const", choices=["const", "cosine"])
+    p.add_argument("--min_lr_frac", type=float, default=0.02, help="cosine floor as fraction of lr")
     p.add_argument("--warmup", type=int, default=20)
+    p.add_argument("--aug", action="store_true", help="photometric jitter per camera image (training only)")
+    p.add_argument("--norm", default="none", choices=["none", "pretrained"],
+                   help="normalise pixels with the encoder's pretrained mean/std")
+    p.add_argument("--small_dom_scale", type=float, default=1.0,
+                   help="multiplier on the sampling weight of wildtrack and multiviewx")
     p.add_argument("--activation_ckpt", action="store_true")
     p.add_argument("--dataset", default="synthetic", choices=["synthetic", "real"])
     p.add_argument("--data_root", default=None)
@@ -100,6 +101,7 @@ def parse():
     p.add_argument("--log_dir", default="logs")
     p.add_argument("--ckpt_dir", default="ckpt")
     p.add_argument("--ckpt_every", type=int, default=100)
+    p.add_argument("--keep_ckpts", type=int, default=2, help="keep only the newest N checkpoints")
     p.add_argument("--log_every", type=int, default=10)
     p.add_argument("--stats_skip", type=int, default=10, help="warmup steps ignored in stats")
     p.add_argument("--prof_start", type=int, default=20)
@@ -121,6 +123,12 @@ class MultiViewViT(nn.Module):
         if a.pretrained_path:
             kw.update(pretrained=True, pretrained_cfg_overlay=dict(file=a.pretrained_path, custom_load=False))
         self.encoder = timm.create_model(a.model, **kw)
+        cfg = getattr(self.encoder, "pretrained_cfg", None) or {}
+        mean = tuple(cfg.get("mean") or (0.5, 0.5, 0.5))
+        std = tuple(cfg.get("std") or (0.5, 0.5, 0.5))
+        self.use_norm = getattr(a, "norm", "none") == "pretrained"
+        self.register_buffer("px_mean", torch.tensor(mean).view(1, 3, 1, 1), persistent=False)
+        self.register_buffer("px_std", torch.tensor(std).view(1, 3, 1, 1), persistent=False)
         self.gh, self.gw = self.encoder.patch_embed.grid_size
         d = self.encoder.embed_dim
         self.proj = nn.Conv2d(d, a.proj_ch, 1)
@@ -139,8 +147,10 @@ class MultiViewViT(nn.Module):
                 from geometry import make_geometry
                 self.geo = make_geometry(a.real_set, a.data_root, (a.img_h, a.img_w),
                                          (a.grid_h, a.grid_w), (self.gh, self.gw))
-                
+
     def encode(self, x):  # x: (N,3,H,W) -> (N,C,gh,gw)
+        if self.use_norm:
+            x = (x - self.px_mean.to(x.dtype)) / self.px_std.to(x.dtype)
         tok = self.encoder.forward_features(x)
         tok = tok[:, self.encoder.num_prefix_tokens:]
         n, _, d = tok.shape
@@ -315,7 +325,7 @@ def latest_ckpt(ckpt_dir):
     return Path(ckpt_dir) / name, int(name.split("_")[1])
 
 
-def save_ckpt(model, opt, step, ckpt_dir, rank):
+def save_ckpt(model, opt, step, ckpt_dir, rank, keep=2):
     path = Path(ckpt_dir) / f"step_{step:07d}"
     msd, osd = get_state_dict(model, opt)
     dcp.save({"model": msd, "optim": osd}, checkpoint_id=str(path))
@@ -323,6 +333,9 @@ def save_ckpt(model, opt, step, ckpt_dir, rank):
         dist.barrier()
     if rank == 0:
         (Path(ckpt_dir) / "latest").write_text(path.name)
+        dirs = sorted(p for p in Path(ckpt_dir).glob("step_*") if p.is_dir())
+        for old in dirs[:-max(keep, 1)]:
+            shutil.rmtree(old, ignore_errors=True)
 
 
 def load_ckpt(model, opt, path):
@@ -378,6 +391,7 @@ def edge_central_bench(a):
     (out / "edge_central.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))
 
+
 @torch.no_grad()
 def evaluate(model, val_ds, a, rank, dom=0):
     """All ranks run the same frames (FSDP needs every rank in forward). Rank 0 scores."""
@@ -423,6 +437,7 @@ def evaluate(model, val_ds, a, rank, dom=0):
                                          "f1": 2 * p * r / max(p + r, 1e-9), "tp": tp, "fp": fp, "fn": fn}
     return out
 
+
 # --------------------------------------------------------------------------- main
 def main():
     a = parse()
@@ -446,6 +461,9 @@ def main():
 
     # model
     model = MultiViewViT(a)
+    if rank == 0:
+        cfg = getattr(model.encoder, "pretrained_cfg", None) or {}
+        print("pixel cfg: encoder mean/std", cfg.get("mean"), cfg.get("std"), "| --norm", a.norm, flush=True)
     if doms:
         model.geos = [d.geo for d in doms]
     n_params = sum(p.numel() for p in model.parameters())
@@ -462,9 +480,25 @@ def main():
             apply_activation_checkpointing, checkpoint_wrapper)
         apply_activation_checkpointing(model, checkpoint_wrapper_fn=checkpoint_wrapper,
                                        check_fn=lambda m: isinstance(m, Block))
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.05)
-    sched = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: min(1.0, (s + 1) / a.warmup))
+
+    bb, hd = [], []
+    for pname, prm in model.named_parameters():
+        (bb if "encoder." in pname else hd).append(prm)
+    assert bb and hd, "parameter grouping failed (backbone/head)"
+    lr_b = a.lr_backbone if a.lr_backbone is not None else a.lr
+    opt = torch.optim.AdamW([{"params": bb, "lr": lr_b}, {"params": hd, "lr": a.lr}], weight_decay=0.05)
+    if rank == 0:
+        print(f"optimizer: {len(bb)} backbone tensors lr {lr_b}, {len(hd)} head tensors lr {a.lr}, "
+              f"sched {a.sched}", flush=True)
+
+    def lr_lambda(s):
+        w = min(1.0, (s + 1) / a.warmup)
+        if a.sched == "cosine":
+            prog = min(1.0, s / max(1, a.steps))
+            return w * (a.min_lr_frac + (1 - a.min_lr_frac) * 0.5 * (1 + math.cos(math.pi * prog)))
+        return w
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda)
 
     # resume
     start = 0
@@ -474,16 +508,22 @@ def main():
         load_ckpt(model, opt, ck)
         if rank == 0:
             print(f"Resumed from {ck} at step {start}")
+            if start >= a.steps:
+                print(f"NOTE: checkpoint step {start} >= --steps {a.steps}: no training will happen "
+                      "(evaluation only). Delete the ckpt dir for a fresh run.", flush=True)
         for _ in range(start):
             sched.step()
 
     # data
     if a.multi:
-        import math
         from domains import MultiDS, MultiDomainBatchSampler
         ds = MultiDS(doms)
         sizes = [len(d.train) for d in doms]
-        bsamp = MultiDomainBatchSampler(sizes, [math.sqrt(s) for s in sizes], a.batch_per_gpu,
+        wts = [math.sqrt(s) * (a.small_dom_scale if d.name in ("wildtrack", "multiviewx") else 1.0)
+               for s, d in zip(sizes, doms)]
+        if rank == 0:
+            print("sampling share:", {d.name: round(w_ / sum(wts), 3) for d, w_ in zip(doms, wts)}, flush=True)
+        bsamp = MultiDomainBatchSampler(sizes, wts, a.batch_per_gpu,
                                         rank, world, a.steps, start, a.seed)
         loader = DataLoader(ds, batch_sampler=bsamp, num_workers=a.workers, pin_memory=True,
                             persistent_workers=a.workers > 0)
@@ -492,7 +532,6 @@ def main():
         ds = SyntheticMultiView(a) if a.dataset == "synthetic" else RealMultiView(a)
         val_ds = None
         if a.holdout > 0:
-            from torch.utils.data import Subset
             n = len(ds)
             val_ds = Subset(ds, range(n - a.holdout, n))
             ds = Subset(ds, range(0, n - a.holdout - a.gap))
@@ -505,18 +544,15 @@ def main():
                             persistent_workers=a.workers > 0)
     it, epoch = iter(loader), 0
 
-
     # constants for estimates
     n_tok = model.module.gh * model.module.gw if hasattr(model, "module") else 0
-    tokens_step = a.batch_per_gpu * a.views * (n_tok + 1)
-    flops_step = 6 * n_enc * tokens_step  # ~6*params*tokens; ignores attention and recompute
     f = (world - 1) / world
     comm_bytes_fsdp = 3 * f * n_params * 2          # 2 all-gathers + 1 reduce-scatter, bf16
     comm_bytes_ddp = 2 * f * n_params * 4           # ring all-reduce of fp32 grads
     mem_state_fsdp_gb = 16 * n_params / max(world, 1) / 1e9   # fp32 w + g + Adam(2) = 16 B/param
     mem_state_ddp_gb = 16 * n_params / 1e9
 
-    micro = nccl_microbench(world) if start == 0 or True else {}
+    micro = nccl_microbench(world)
     sampler_gpu = GpuSampler(local)
     sampler_gpu.start()
 
@@ -525,6 +561,8 @@ def main():
     jsonl = open(out / "metrics.jsonl", "a") if rank == 0 else None
     t_seg = time.perf_counter()
     torch.cuda.reset_peak_memory_stats()
+    aug_gen = torch.Generator(device="cuda")
+    aug_gen.manual_seed(a.seed + 1000 + rank)
     step = start
 
     while step < a.steps:
@@ -546,6 +584,11 @@ def main():
         dom = int(batch[2][0]) if len(batch) > 2 else 0
         data_s = time.perf_counter() - t0
         views, target = views.cuda(non_blocking=True), target.cuda(non_blocking=True)
+        if a.aug:
+            nb, nv_ = views.shape[:2]
+            br = 1 + 0.25 * (2 * torch.rand(nb, nv_, 1, 1, 1, device=views.device, generator=aug_gen) - 1)
+            off = 0.06 * (2 * torch.rand(nb, nv_, 1, 1, 1, device=views.device, generator=aug_gen) - 1)
+            views = (views * br + off).clamp_(0, 1)
 
         ev = [torch.cuda.Event(enable_timing=True) for _ in range(4)]
         ev[0].record()
@@ -574,9 +617,10 @@ def main():
 
         if step > start + a.stats_skip:
             sps = a.batch_per_gpu * world / total
-            mfu = flops_step / total / (a.peak_tflops * 1e12)
-            for k, v in zip(rows, (data_s, fwd, bwd, opt_s, total, mfu, sps)):
-                rows[k].append(v)
+            mfu = (6 * n_enc * a.batch_per_gpu * views.shape[1] * (n_tok + 1)
+                   / total / (a.peak_tflops * 1e12))
+            for k, val in zip(rows, (data_s, fwd, bwd, opt_s, total, mfu, sps)):
+                rows[k].append(val)
             win_step.append(total)
 
         if rank == 0:
@@ -598,34 +642,60 @@ def main():
                       f"(straggler gap {tmax.item() - tmin.item():.3f}s) "
                       f"mem {torch.cuda.max_memory_allocated() / 1e9:.1f}GB", flush=True)
 
+        # mid-training validation (multi mode); all ranks take part
+        if a.multi and a.eval_every > 0 and step % a.eval_every == 0 and step < a.steps:
+            dom_res = {}
+            for di, d in enumerate(doms):
+                vs = d.val
+                if vs is None or len(vs) == 0:
+                    continue
+                vs = Subset(vs, range(0, len(vs), max(1, min(a.val_stride_mid, len(vs) // 40))))
+                evr = evaluate(model, vs, a, rank, dom=di)
+                if rank == 0:
+                    dom_res[d.name] = evr
+            if rank == 0 and dom_res:
+                macro = {t: sum(r_["by_threshold"][t]["f1"] for r_ in dom_res.values()) / len(dom_res)
+                         for t in next(iter(dom_res.values()))["by_threshold"]}
+                rec = {"step": step, "macro_f1": macro,
+                       "domains": {n_: {"val_loss": r_["val_loss"],
+                                        "f1": {t: x["f1"] for t, x in r_["by_threshold"].items()}}
+                                   for n_, r_ in dom_res.items()}}
+                with open(out / "eval_hist.jsonl", "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                print("EVALMID step", step, "macro F1", {t: round(x, 3) for t, x in macro.items()}, flush=True)
+
         # checkpoint / stop (all ranks must agree)
         stop = torch.tensor([1.0 if STOP_FLAG["stop"] else 0.0], device="cuda")
         if world > 1 and step % 10 == 0:
             dist.all_reduce(stop, op=dist.ReduceOp.MAX)
         if step % a.ckpt_every == 0 or stop.item() > 0 or step == a.steps:
-            save_ckpt(model, opt, step, a.ckpt_dir, rank)
+            save_ckpt(model, opt, step, a.ckpt_dir, rank, a.keep_ckpts)
         if stop.item() > 0:
             if rank == 0:
                 print("SIGUSR1: checkpoint saved, exiting for requeue")
             break
     if a.multi:
-        from torch.utils.data import Subset
         allv = {}
         for di, d in enumerate(doms):
             vs = getattr(d, a.eval_split)
             if vs is None or len(vs) == 0:
                 continue
-            vs = Subset(vs, range(0, len(vs), a.val_stride))
-            ev = evaluate(model, vs, a, rank, dom=di)
+            vs = Subset(vs, range(0, len(vs), max(1, min(a.val_stride, len(vs) // 40))))
+            evr = evaluate(model, vs, a, rank, dom=di)
             if rank == 0:
-                allv[d.name] = ev
+                allv[d.name] = evr
         if rank == 0:
-            macro = {t: sum(v["by_threshold"][t]["f1"] for v in allv.values()) / len(allv)
+            macro = {t: sum(v_["by_threshold"][t]["f1"] for v_ in allv.values()) / len(allv)
                      for t in next(iter(allv.values()))["by_threshold"]}
             (out / "eval_multi.json").write_text(json.dumps({"domains": allv, "macro_f1": macro}, indent=2))
             print("EVALMULTI macro F1 by threshold", {t: round(x, 3) for t, x in macro.items()})
-            for n, v in allv.items():
-                print("EVALMULTI", n, {t: round(x["f1"], 3) for t, x in v["by_threshold"].items()})
+            for n_, v_ in allv.items():
+                print("EVALMULTI", n_, {t: round(x["f1"], 3) for t, x in v_["by_threshold"].items()})
+    elif val_ds is not None and len(val_ds) > 0:
+        evr = evaluate(model, val_ds, a, rank, dom=0)
+        if rank == 0:
+            (out / "eval.json").write_text(json.dumps(evr, indent=2))
+            print("EVAL", {t: round(x["f1"], 3) for t, x in evr["by_threshold"].items()}, flush=True)
     if a.epfl_root:
         from epfl_rlc import evaluate_epfl
         r = evaluate_epfl(model, a.epfl_root, rank)
@@ -668,7 +738,7 @@ def main():
             "gpu_util_pct_mean": mean(sampler_gpu.u) if sampler_gpu.ok else None,
             "gpu_mem_ctrl_util_pct_mean": mean(sampler_gpu.m) if sampler_gpu.ok else None,
             "note": "NCCL kernel time includes waiting on peers and overlaps with compute; "
-                    "it upper-bounds pure transfer time. FLOPs estimate is 6*params*tokens.",
+                    "it upper-bounds pure transfer time. MFU = 6*encoder_params*tokens (approximate).",
         }
         (out / "summary.json").write_text(json.dumps(summary, indent=2))
         print(json.dumps(summary, indent=2))
