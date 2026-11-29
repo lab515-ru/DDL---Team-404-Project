@@ -119,7 +119,7 @@ class MultiViewViT(nn.Module):
         super().__init__()
         kw = dict(pretrained=False, num_classes=0, img_size=(a.img_h, a.img_w))
         if a.pretrained_path:
-            kw.update(pretrained=True, pretrained_cfg_overlay=dict(file=a.pretrained_path))
+            kw.update(pretrained=True, pretrained_cfg_overlay=dict(file=a.pretrained_path, custom_load=False))
         self.encoder = timm.create_model(a.model, **kw)
         self.gh, self.gw = self.encoder.patch_embed.grid_size
         d = self.encoder.embed_dim
