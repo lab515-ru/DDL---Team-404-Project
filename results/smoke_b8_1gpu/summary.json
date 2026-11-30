@@ -1,0 +1,39 @@
+{
+  "run": "smoke_b8_1gpu",
+  "model": "vit_base_patch16_224",
+  "params_M": 86.102977,
+  "world_size": 1,
+  "nodes": 1,
+  "segment_steps": 100,
+  "segment_wall_s": 63.81012942304369,
+  "node_hours_segment": 0.01772503595084547,
+  "gpu_hours_segment": 0.01772503595084547,
+  "latency_s": {
+    "step_mean": 0.5273016142089748,
+    "step_p50": 0.49275004299124703,
+    "step_p95": 0.5043925549834967,
+    "data": 0.03395784294180986,
+    "forward": 0.03403886070251465,
+    "backward": 0.44946456197102863,
+    "optimizer": 0.0059900344848632815,
+    "data_wait_fraction": 0.06439927742825387
+  },
+  "throughput_samples_per_s": 16.071198718879955,
+  "mfu": 0.08950991901652569,
+  "memory_GB": {
+    "peak_allocated_max_over_ranks": 9.557771682739258,
+    "est_state_fsdp_per_gpu": 1.377647632,
+    "est_state_ddp_per_gpu": 1.377647632
+  },
+  "communication": {
+    "nccl_kernel_s_per_step_profiled": 0.0,
+    "est_volume_bytes_per_step_fsdp": 0.0,
+    "est_volume_bytes_per_step_ddp_equiv": 0.0,
+    "effective_bw_GBps_vs_step_time": 0.0,
+    "effective_bw_GBps_vs_nccl_time": null,
+    "nccl_microbench": {}
+  },
+  "gpu_util_pct_mean": 77.484375,
+  "gpu_mem_ctrl_util_pct_mean": 10.5,
+  "note": "NCCL kernel time includes waiting on peers and overlaps with compute; it upper-bounds pure transfer time. FLOPs estimate is 6*params*tokens."
+}
