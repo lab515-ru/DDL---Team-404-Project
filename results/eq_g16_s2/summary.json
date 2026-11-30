@@ -1,0 +1,47 @@
+{
+  "run": "eq_g16_s2",
+  "model": "vit_large_patch16_224",
+  "params_M": 303.695041,
+  "world_size": 16,
+  "nodes": 4,
+  "segment_steps": 2500,
+  "segment_wall_s": 1916.0482165019494,
+  "node_hours_segment": 2.1289424627799436,
+  "gpu_hours_segment": 8.515769851119774,
+  "latency_s": {
+    "step_mean": 0.5768875056077318,
+    "step_p50": 0.5526537720579654,
+    "step_p95": 0.6325293219415471,
+    "data": 0.0006185473419303247,
+    "forward": 0.22055715734949075,
+    "backward": 0.34648524769242983,
+    "optimizer": 0.0030352512654530477,
+    "data_wait_fraction": 0.0010722148355054172
+  },
+  "throughput_samples_per_s": 228.99122185821386,
+  "mfu": 0.18974317948816488,
+  "memory_GB": {
+    "peak_allocated_max_over_ranks": 23.06171226501465,
+    "est_state_fsdp_per_gpu": 0.303695041,
+    "est_state_ddp_per_gpu": 4.859120656
+  },
+  "communication": {
+    "nccl_kernel_s_per_step_profiled": 0.9984967956000009,
+    "est_volume_bytes_per_step_fsdp": 1708284605.625,
+    "est_volume_bytes_per_step_ddp_equiv": 2277712807.5,
+    "effective_bw_GBps_vs_step_time": 2.9612092288692904,
+    "effective_bw_GBps_vs_nccl_time": 1.7108563724518362,
+    "nccl_microbench": {
+      "msg_MB": 256,
+      "allreduce_ms": 120.39439949439839,
+      "allreduce_busbw_GBps": 4.18056389760404,
+      "allgather_ms": 61.91222014604136,
+      "allgather_busbw_GBps": 4.064758773088368,
+      "reducescatter_ms": 62.28561335010454,
+      "reducescatter_busbw_GBps": 4.040391134714219
+    }
+  },
+  "gpu_util_pct_mean": 91.63862032923961,
+  "gpu_mem_ctrl_util_pct_mean": 17.205644107656127,
+  "note": "NCCL kernel time includes waiting on peers and overlaps with compute; it upper-bounds pure transfer time. MFU = 6*encoder_params*tokens (approximate)."
+}
