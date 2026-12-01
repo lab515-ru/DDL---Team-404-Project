@@ -1,0 +1,13 @@
+{
+  "name": "bl_s2_wildtrack_val",
+  "frames": 40,
+  "thr": 0.6,
+  "tp": 764,
+  "fp": 205,
+  "fn": 188,
+  "precision": 0.7884416924664602,
+  "recall": 0.8025210084033614,
+  "f1": 0.7954190525767829,
+  "cams": 7,
+  "label": "wildtrack val"
+}

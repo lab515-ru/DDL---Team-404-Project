@@ -1,0 +1,13 @@
+{
+  "name": "bl_s2_multiviewx_val",
+  "frames": 40,
+  "thr": 0.6,
+  "tp": 1084,
+  "fp": 664,
+  "fn": 408,
+  "precision": 0.620137299771167,
+  "recall": 0.7265415549597856,
+  "f1": 0.6691358024691358,
+  "cams": 6,
+  "label": "multiviewx val"
+}
