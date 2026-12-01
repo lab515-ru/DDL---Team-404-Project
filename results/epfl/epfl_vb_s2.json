@@ -1,0 +1,75 @@
+{
+  "tag": "vb_s2",
+  "arch": "vit_base_patch16_224",
+  "cut_frame": 102058,
+  "metrics": {
+    "n_frames": 1332,
+    "n_pos": 2044,
+    "n_neg": 2044,
+    "auc_all": 0.8584250692207827,
+    "auc_all_ci95_frame_bootstrap": [
+      0.8462201096538791,
+      0.8702709306878514
+    ],
+    "second_half": {
+      "model_auc_all_neg": 0.8407378850156239,
+      "model_auc_neg_inside_region": 0.8439407079462277,
+      "location_only_auc_all_neg": 0.8741009780107019,
+      "location_only_auc_neg_inside_region": 0.8307795138639337
+    },
+    "pedestrian_flag": {
+      "n_neg_flag1": 417,
+      "n_neg_flag0": 1627,
+      "model_auc_vs_flag0": 0.8746919341782566,
+      "model_auc_vs_flag1": 0.7949569893986963,
+      "location_prior_in_sample_auc_vs_flag0": 0.9046224306799279,
+      "location_prior_in_sample_auc_vs_flag1": 0.8418574338181118
+    },
+    "location_controlled": {
+      "bins": [
+        {
+          "bin": 1,
+          "n_pos": 166,
+          "n_neg": 651,
+          "auc": 0.8826642977439713
+        },
+        {
+          "bin": 2,
+          "n_pos": 482,
+          "n_neg": 335,
+          "auc": 0.9088065894593423
+        },
+        {
+          "bin": 3,
+          "n_pos": 675,
+          "n_neg": 134,
+          "auc": 0.9036152570480929
+        },
+        {
+          "bin": 4,
+          "n_pos": 721,
+          "n_neg": 106,
+          "auc": 0.9416036427393819
+        }
+      ],
+      "weighted_auc": 0.9070007240864137
+    },
+    "threshold": {
+      "0.5": {
+        "tpr": 0.1961839530332681,
+        "fpr": 0.019569471624266144,
+        "balanced_acc": 0.5883072407045009
+      },
+      "0.6": {
+        "tpr": 0.17759295499021527,
+        "fpr": 0.01908023483365949,
+        "balanced_acc": 0.579256360078278
+      },
+      "0.7": {
+        "tpr": 0.16046966731898238,
+        "fpr": 0.015655577299412915,
+        "balanced_acc": 0.5724070450097847
+      }
+    }
+  }
+}
