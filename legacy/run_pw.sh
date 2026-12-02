@@ -1,4 +1,4 @@
-source args.sh
+source legacy/args.sh
 C=$P/data/mmptrack/cache
 TR=$(ls $C/train__*cafe_shop*.json | xargs -n1 basename | sed 's/.json//' | paste -sd,)
 VA=$(ls $C/validation__*cafe_shop*.json | xargs -n1 basename | sed 's/.json//' | paste -sd,)

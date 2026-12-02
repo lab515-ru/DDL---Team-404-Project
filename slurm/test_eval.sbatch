@@ -9,7 +9,7 @@
 #SBATCH -t 00:45:00
 #SBATCH -J testeval
 # Evaluates a finished run's checkpoint on the TEST split. No training happens (steps == checkpoint step).
-# Usage: SRC=bl_s2 [MODEL=..] [W=..] [THR="0.5 0.6 0.7"] sbatch -o $P/logs/%x-%j.out test_eval.sbatch
+# Usage: SRC=bl_s2 [MODEL=..] [W=..] [THR="0.5 0.6 0.7"] sbatch -o $P/logs/%x-%j.out slurm/test_eval.sbatch
 cd $SLURM_SUBMIT_DIR
 source env.sh
 SRC=${SRC:?set SRC=name of the trained run}

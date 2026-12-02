@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=32
 #SBATCH -t 00:25:00
 #SBATCH -J sweep
-# Usage: RUN=sw_weak_g4_s0 GPUS=4 BPG=8 sbatch -N 1 -o $P/logs/%x-%j.out sweep.sbatch
+# Usage: RUN=sw_weak_g4_s0 GPUS=4 BPG=8 sbatch -N 1 -o $P/logs/%x-%j.out slurm/sweep.sbatch
 #   GPUS = total GPUs: 1, 2, 4 on -N 1; 8 on -N 2; 16 on -N 4. One fixed domain per sweep (DOM).
 cd $SLURM_SUBMIT_DIR
 source env.sh

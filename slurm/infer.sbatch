@@ -6,9 +6,8 @@
 #SBATCH --gpus-per-node=4
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=32
-#SBATCH -t 00:30:00
-#SBATCH -J gifs
-# Usage: SET=val sbatch -o $P/logs/%x-%j.out gifs.sbatch     (SET=val or testing)
+#SBATCH -t 00:40:00
+#SBATCH -J infer
 cd $SLURM_SUBMIT_DIR
 source env.sh
-bash run_gifs.sh ${SET:-val}
+bash inference/run_infer.sh

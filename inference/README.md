@@ -1,0 +1,18 @@
+# inference/ : EPFL-RLC scoring and bird's-eye-view GIFs
+Run from the repo root after `source env.sh`. Needs exported weights in $P/weights/exports/<run>.pt (tools/export_weights.py).
+- epfl_score.py : zero-shot EPFL-RLC scoring (default bl_s2, bl_s3, vb_s2, vb_s3): per-cell AUC with a frame-bootstrap
+  interval, location-only baseline (0.874 all negatives / 0.831 inside the positives' region), split by the dataset's
+  `pedestrian` flag, location-controlled AUC, TPR/FPR at fixed thresholds. Writes results/epfl/. The autoHardNeg files are
+  not scored (no ground cell). The protocol was fixed before scoring; nothing is tuned on EPFL.
+- bev.py : one clip -> GIF + PNG + JSON. Left: bird's-eye map (square window containing the grid, all cameras and the full
+  field-of-view wedges; legend outside). Right: the same frame from one camera (`--cam`, bold on the map) with detections drawn
+  at their foot positions. GIF -> --gif_dir (default $P/results/val), PNG+JSON -> --out_dir (default $P/logs/bev).
+- run_gifs.sh val|testing : the fixed comparison clips for every model in its MODELS list (same frames, camera, window,
+  threshold 0.6). `testing` = MMPTRACK TEST recording 0 per scene: run it once, when all models exist.
+- run_infer.sh : the EPFL scoring job.
+Adding a model: export weights to $P/weights/exports/<tag>.pt and add one line to MODELS in run_gifs.sh ("<tag> <timm arch> <label>").
+A ViViT model needs its own loader (infer_common.build_model only builds the timm MultiViewViT) and clips that include the
+preceding consecutive frames of the same target frames.
+infer_common.py (repo root): build_model, predict, detect, match, mask_cameras (camera-count evaluation: encode once, fuse with masked geometry).
+Caveats: the wedge is the geometric field of view (no occlusion model); ids/trails come from a greedy frame-to-frame match, not a tracker;
+the room orientation was not checked against a floor plan.

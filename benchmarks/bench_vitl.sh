@@ -1,7 +1,7 @@
 #!/bin/bash
 # ViT-L memory/speed benchmark on WILDTRACK (7 views = worst case). Stops at the first batch size that fits.
 cd $P/code
-source args.sh
+source legacy/args.sh
 hostname
 nvidia-smi --query-gpu=name,memory.total --format=csv
 for B in 8 4 2; do

@@ -1,4 +1,4 @@
-source args.sh
+source legacy/args.sh
 C=$P/data/mmptrack/cache
 run() {
   S=$1; V=$2; GH=$3; GW=$4

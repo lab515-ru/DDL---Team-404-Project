@@ -1,7 +1,7 @@
 import timm, torch
 from pathlib import Path
 
-w = Path(__file__).resolve().parent.parent / "weights" / "vit_base_patch16_224.pth"
+w = Path(__file__).resolve().parent.parent.parent / "weights" / "vit_base_patch16_224.pth"
 m = timm.create_model(
     "vit_base_patch16_224", pretrained=True, num_classes=0,
     img_size=(224, 384),

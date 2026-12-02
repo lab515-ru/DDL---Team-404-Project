@@ -9,7 +9,7 @@ import timm
 import torch
 
 name = sys.argv[1] if len(sys.argv) > 1 else "vit_base_patch16_224"
-out_dir = Path(__file__).resolve().parent.parent / "weights"
+out_dir = Path(__file__).resolve().parent.parent.parent / "weights"
 out_dir.mkdir(exist_ok=True)
 
 m = timm.create_model(name, pretrained=True)

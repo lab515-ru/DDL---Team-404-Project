@@ -1,6 +1,6 @@
 #!/bin/bash
-# usage: bash run_gifs.sh val      -> $P/results/val      (MMPTRACK validation rec 0 x5 scenes + WILDTRACK + MultiviewX validation)
-#        bash run_gifs.sh testing  -> $P/results/testing  (MMPTRACK TEST rec 0 x5 scenes; WILDTRACK/MultiviewX have no test split)
+# usage: bash inference/run_gifs.sh val      -> $P/results/val      (MMPTRACK validation rec 0 x5 scenes + WILDTRACK + MultiviewX validation)
+#        bash inference/run_gifs.sh testing  -> $P/results/testing  (MMPTRACK TEST rec 0 x5 scenes; WILDTRACK/MultiviewX have no test split)
 # One process per model, each on its own GPU. Add a model line (e.g. a ViViT export) to MODELS later;
 # the clip arguments (--rec 0 --start 0 --n 40 --stride 1 --cam 0 --thr 0.6) must stay identical across models.
 cd $P/code
@@ -18,12 +18,12 @@ for M in "${MODELS[@]}"; do
     LOG=$P/logs/gifs_${SET}_${TAG}.log
     rm -f $LOG
     for D in mmp_cafe_shop mmp_industry_safety mmp_lobby mmp_office mmp_retail; do
-      python bev.py --domain $D --split $SPLIT --rec 0 --n 40 --cam 0 --export $P/weights/exports/$EXP.pt \
+      python inference/bev.py --domain $D --split $SPLIT --rec 0 --n 40 --cam 0 --export $P/weights/exports/$EXP.pt \
         --arch $ARCH --tag $TAG --gif_dir $OUT >> $LOG 2>&1
     done
     if [ "$SET" = "val" ]; then
       for D in wildtrack multiviewx; do
-        python bev.py --domain $D --split val --n 40 --cam 0 --export $P/weights/exports/$EXP.pt \
+        python inference/bev.py --domain $D --split val --n 40 --cam 0 --export $P/weights/exports/$EXP.pt \
           --arch $ARCH --tag $TAG --gif_dir $OUT >> $LOG 2>&1
       done
     fi

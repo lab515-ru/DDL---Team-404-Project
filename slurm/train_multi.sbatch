@@ -9,7 +9,7 @@
 #SBATCH --requeue
 #SBATCH -J eqs
 # Full-length training on all 7 domains, 1+ nodes. Usage:
-#   RUN=name SEED=2 STEPS=5000 EVE=1000 sbatch --dependency=singleton -N 2 -o $P/logs/%x-%j.out train_multi.sbatch
+#   RUN=name SEED=2 STEPS=5000 EVE=1000 sbatch --dependency=singleton -N 2 -o $P/logs/%x-%j.out slurm/train_multi.sbatch
 # Re-submitting with the same RUN resumes from the last checkpoint.
 cd $SLURM_SUBMIT_DIR
 source env.sh

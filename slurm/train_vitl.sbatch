@@ -10,7 +10,7 @@
 #SBATCH --requeue
 #SBATCH -J vitl
 # Usage: RUN=name [STEPS=..] [LRB=..] [LR=..] [PW=..] [SEED=..] [SDS=..] [EVE=..] [EXTRA="..."] \
-#        sbatch -o $P/logs/%x-%j.out train_vitl.sbatch
+#        sbatch -o $P/logs/%x-%j.out slurm/train_vitl.sbatch
 # Re-submitting with the same RUN resumes from the last checkpoint.
 cd $SLURM_SUBMIT_DIR
 source env.sh
