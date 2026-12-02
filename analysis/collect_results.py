@@ -1,6 +1,6 @@
 import csv, glob, json, os, shutil, subprocess
 P = os.environ["P"]
-R = P + "/code/results"
+R = P + "/code/run_data"
 os.makedirs(R, exist_ok=True)
 for d in sorted(glob.glob(P + "/logs/*/")):
     run = os.path.basename(d.rstrip("/"))

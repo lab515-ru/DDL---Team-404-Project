@@ -20,7 +20,8 @@ training (speedup, efficiency, communication, memory); accuracy is the secondary
 | [tests/](tests/) | calibration and geometry checks |
 | [legacy/](legacy/) | early per-scene experiments |
 | [benchmarks/](benchmarks/) | ViT-L benchmark, teammate benchmarks |
-| [results/](results/) | summaries, EPFL, comparison GIFs (val, testing) |
+| [results/](results/) | comparison GIFs only: val/ and testing/ |
+| [run_data/](run_data/) | run summaries, EPFL scores, early bird's-eye PNG/JSON, node-hours (small files) |
 
 ## Quick start (Leana's layout; teammates change P and OUT in env.sh)
     source env.sh
@@ -39,7 +40,7 @@ MMPTRACK validation recordings are split by recording (even index -> validation,
 Metric: own precision/recall/F1 (peaks above a threshold, one-to-one match within 0.5 m), NOT MODA. One threshold
 (0.6) for all domains, chosen on validation before the test split was used.
 
-## Results so far (our own runs; details in results/README.md)
+## Results so far (our own runs; details in run_data/README.md)
 | | ViT-L | ViT-B |
 |---|---|---|
 | Validation macro F1, 7 domains (10k steps) | 0.888 (4 runs, sd ~0.002) | 0.880 (2 runs) |

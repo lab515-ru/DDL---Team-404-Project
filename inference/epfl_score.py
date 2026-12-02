@@ -31,7 +31,7 @@ P = os.environ["P"]
 pf = glob.glob(P + "/data/epfl_rlc/**/positions_55x45.json", recursive=True)[0]
 d = os.path.dirname(pf)
 root = os.path.dirname(d)
-out_dir = a.out_dir or (P + "/code/results/epfl")
+out_dir = a.out_dir or (P + "/code/run_data/epfl")
 os.makedirs(out_dir, exist_ok=True)
 (R, C), _ = grid_shape(root)
 print("grid rows x cols:", R, C, "| root", root, flush=True)

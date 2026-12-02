@@ -2,7 +2,7 @@
 Run from the repo root after `source env.sh`. Needs exported weights in $P/weights/exports/<run>.pt (tools/export_weights.py).
 - epfl_score.py : zero-shot EPFL-RLC scoring (default bl_s2, bl_s3, vb_s2, vb_s3): per-cell AUC with a frame-bootstrap
   interval, location-only baseline (0.874 all negatives / 0.831 inside the positives' region), split by the dataset's
-  `pedestrian` flag, location-controlled AUC, TPR/FPR at fixed thresholds. Writes results/epfl/. The autoHardNeg files are
+  `pedestrian` flag, location-controlled AUC, TPR/FPR at fixed thresholds. Writes run_data/epfl/. The autoHardNeg files are
   not scored (no ground cell). The protocol was fixed before scoring; nothing is tuned on EPFL.
 - bev.py : one clip -> GIF + PNG + JSON. Left: bird's-eye map (square window containing the grid, all cameras and the full
   field-of-view wedges; legend outside). Right: the same frame from one camera (`--cam`, bold on the map) with detections drawn
