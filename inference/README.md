@@ -8,7 +8,7 @@ Run from the repo root after `source env.sh`. Needs exported weights in $P/weigh
   field-of-view wedges; legend outside). Right: the same frame from one camera (`--cam`, bold on the map) with detections drawn
   at their foot positions. GIF -> --gif_dir (default $P/results/val), PNG+JSON -> --out_dir (default $P/logs/bev).
 - run_gifs.sh val|testing : the fixed comparison clips for every model in its MODELS list (same frames, camera, window,
-  threshold 0.6). `testing` = MMPTRACK TEST recording 0 per scene: run it once, when all models exist.
+  threshold 0.6). `testing` = MMPTRACK TEST recording 0 per scene: run it for new models only (the clips are deterministic; nothing is tuned on them).
 - run_infer.sh : the EPFL scoring job.
 Adding a model: export weights to $P/weights/exports/<tag>.pt and add one line to MODELS in run_gifs.sh ("<tag> <timm arch> <label>").
 A ViViT model needs its own loader (infer_common.build_model only builds the timm MultiViewViT) and clips that include the
