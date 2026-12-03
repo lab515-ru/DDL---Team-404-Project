@@ -56,7 +56,7 @@ def main():
     p.add_argument("--model", default="vit_large_patch16_224")
     p.add_argument("--pretrained_path", default=None)
     p.add_argument("--img_h", type=int, default=270); p.add_argument("--img_w", type=int, default=480)
-    p.add_argument("--grid_h", type=int, default=80); p.add_argument("--grid_w", type=int, default=120)
+    p.add_argument("--grid_h", type=int, default=360); p.add_argument("--grid_w", type=int, default=120)
     p.add_argument("--proj_ch", type=int, default=64); p.add_argument("--fps", type=int, default=30)
     a = p.parse_args()
     a.fusion, a.multi, a.norm = "calibrated", True, "pretrained"
@@ -67,7 +67,9 @@ def main():
     model.load_state_dict(sd["model"])
 
     from geometry import make_geometry
-    wt_ds = RealMultiView("wildtrack", a.wt_root, a.wt_cache, split="val", holdout=40)
+    a.real_set, a.data_root, a.cache = "wildtrack", a.wt_root, a.wt_cache
+    full_ds = RealMultiView(a)
+    wt_ds = torch.utils.data.Subset(full_ds, range(len(full_ds) - 40, len(full_ds)))
     wt_geo = make_geometry("wildtrack", a.wt_root, (a.img_h, a.img_w), (a.grid_h, a.grid_w), (model.gh, model.gw))
 
     results = {"ckpt": a.ckpt_dir, "camera_dropout_curve": {}, "edge_quantization": {}}
