@@ -27,7 +27,7 @@ training (speedup, efficiency, communication, memory); accuracy is the secondary
     source env.sh
     RUN=bl_s2 SEED=2 STEPS=10000 EVE=1000 sbatch -o $P/logs/%x-%j.out slurm/train_vitl.sbatch
     env RUN=eq_g8_s2 SEED=2 STEPS=5000 EVE=1000 sbatch -N 2 -o $P/logs/%x-%j.out slurm/train_multi.sbatch
-Compute nodes have no internet. Charges come from `sacct`, not results/node_hours.csv.
+Compute nodes have no internet. Charges come from `sacct`, not run_data/node_hours.csv.
 
 ## Data and splits (all fixed)
 | Domain | Cameras | Train frames | Validation | Test |
