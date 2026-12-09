@@ -1,0 +1,13 @@
+{
+  "name": "bl_s2_mmp_lobby_test_rec0",
+  "frames": 40,
+  "thr": 0.6,
+  "tp": 257,
+  "fp": 0,
+  "fn": 23,
+  "precision": 1.0,
+  "recall": 0.9178571428571428,
+  "f1": 0.957169459962756,
+  "cams": 4,
+  "label": "lobby test validation__64pm__lobby_1"
+}
