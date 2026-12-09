@@ -16,3 +16,9 @@ preceding consecutive frames of the same target frames.
 infer_common.py (repo root): build_model, predict, detect, match, mask_cameras (camera-count evaluation: encode once, fuse with masked geometry).
 Caveats: the wedge is the geometric field of view (no occlusion model); ids/trails come from a greedy frame-to-frame match, not a tracker;
 the room orientation was not checked against a floor plan.
+
+## Camera-Dropout Robustness & Edge Quantization Evaluation
+
+- **`inference/eval_robustness.py`**: Evaluates multi-camera BEV localization under simulated single- and multi-camera dropout (`1` to `5` cameras dropped) and INT8/INT4 feature quantization/compression (`653.2 Mbps` raw FP32 down to `25.8 Mbps` 64-channel INT4).
+- **`analysis/plot_results.py`**: Generates scaling, memory (`46.6 GB` $\rightarrow$ `6.7 GB` with activation checkpointing), and camera-dropout resilience figures.
+- **`train_fsdp.py` (`--cam_drop_prob`)**: Supports random camera-dropout augmentation during distributed FSDP training (`--cam_drop_prob 0.25` / `0.50`).
