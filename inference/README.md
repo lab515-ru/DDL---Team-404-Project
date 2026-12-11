@@ -22,3 +22,4 @@ the room orientation was not checked against a floor plan.
 - **`inference/eval_robustness.py`**: Evaluates multi-camera BEV localization under simulated single- and multi-camera dropout (`1` to `5` cameras dropped) and INT8/INT4 feature quantization/compression (`653.2 Mbps` raw FP32 down to `25.8 Mbps` 64-channel INT4).
 - **`analysis/plot_results.py`**: Generates scaling, memory (`46.6 GB` $\rightarrow$ `6.7 GB` with activation checkpointing), and camera-dropout resilience figures.
 - **`train_fsdp.py` (`--cam_drop_prob`)**: Supports random camera-dropout augmentation during distributed FSDP training (`--cam_drop_prob 0.25` / `0.50`).
+- epfl_clip.py : EPFL-RLC zero-shot clip (3 camera views with the dataset's own cell boxes + predicted score grid; a cell is flagged when its score is above 0.6; flagged cells without a label are drawn in orange and not scored). run_epfl_clips.sh makes one clip per model into results/testing (slurm/epfl_clips.sbatch).
