@@ -56,15 +56,11 @@ Metric: own precision/recall/F1 (peaks above a threshold, one-to-one match withi
   thresholds do not transfer (balanced accuracy 0.54-0.59).
 - Lesson: single 3k-step tuning runs misled (pos_weight 100 looked best at 3k steps, worst at 10k).
 
-<<<<<<< HEAD
-## Not done yet
-Camera-count evaluation, DDP-vs-FSDP memory test, Nsight/roofline,
-edge-vs-central benchmark, strong scaling at global batch 16, ViViT (optional), final test-set GIFs.
-
 ## Limitations
 Own metric, not MODA; validation and test share scenes and cameras with training (different people); WILDTRACK and
 MultiviewX are scored on 40 frames each (noisy, about +-0.03); the test macro covers 5 scenes; training is not
-bit-reproducible; scaling efficiency depends on the workload; EPFL-RLC cell spacing is unknown.
+bit-reproducible; scaling efficiency depends on the workload; EPFL-RLC cell spacing is unknown; camera-dropout and
+INT8/INT4 edge quantization were evaluated on WILDTRACK and MultiviewX rather than full 7-domain retraining.
 
 ## Individual Contributions — Alicia Tang
 
@@ -97,10 +93,3 @@ and [experiment inventory](analysis/atang7/experiment_inventory.csv).
 
 NCCL kernel time includes peer waiting and is not
 a direct measurement of network bandwidth.
-=======
-## Limitations
-Own metric, not MODA; validation and test share scenes and cameras with training (different people); WILDTRACK and
-MultiviewX are scored on 40 frames each (noisy, about +-0.03); the test macro covers 5 scenes; training is not
-bit-reproducible; scaling efficiency depends on the workload; EPFL-RLC cell spacing is unknown; camera-dropout and
-INT8/INT4 edge quantization were evaluated on WILDTRACK and MultiviewX rather than full 7-domain retraining.
->>>>>>> origin/main

@@ -7,7 +7,7 @@ Run from the repo root after `source env.sh`.
 - collect_results.py : copies run summaries into run_data/, rewrites run_data/node_hours.csv, builds run_data/runs_table.csv (script and Slurm node-hours)
 - diag_office.py : office F1 per validation step (the probability cliff just below threshold 0.5)
 - sum_th.py, sum_pw.py, sum_scenes.py : the early per-scene ViT-B experiments (legacy/)
-<<<<<<< HEAD
+- plot_results.py : generates scaling, activation-checkpointing memory, and camera-dropout resilience figures
 
 ## Alicia Tang — Distributed Training Analysis
 
@@ -23,6 +23,3 @@ documents 16 completed ViT-Base experiments.
 
 Analysis covers GPU memory, throughput, utilization,
 communication overhead, and scaling efficiency.
-=======
-- plot_results.py : generates scaling, activation-checkpointing memory, and camera-dropout resilience figures
->>>>>>> origin/main
