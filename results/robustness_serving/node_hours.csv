@@ -1,0 +1,6 @@
+user,job_id,run,nodes,wall_s,node_hours,steps
+wdeiasi,61499243,wdeiasi_wt_test,1,62,0.017,100
+wdeiasi,62302726,wdeiasi_actckpt_b16,1,56,0.016,50
+wdeiasi,62302724,wdeiasi_actckpt_b8,1,38,0.011,50
+wdeiasi,62302725,wdeiasi_noact_b16,1,48,0.013,50
+wdeiasi,62302731,wdeiasi_weak_32gpu,8,160,0.355,200

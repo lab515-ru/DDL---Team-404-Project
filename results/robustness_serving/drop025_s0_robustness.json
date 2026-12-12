@@ -1,0 +1,55 @@
+{
+  "ckpt": "/pscratch/sd/w/wdeiasi/mvloc_runs/exp_robustness/ckpt/drop025_s0/step_0005000",
+  "camera_dropout_curve": {
+    "dropped_0_of_7": {
+      "f1": 0.1549,
+      "precision": 0.1031,
+      "recall": 0.3116
+    },
+    "dropped_1_of_7": {
+      "f1": 0.1141,
+      "precision": 0.0717,
+      "recall": 0.28
+    },
+    "dropped_2_of_7": {
+      "f1": 0.0868,
+      "precision": 0.0519,
+      "recall": 0.2653
+    },
+    "dropped_3_of_7": {
+      "f1": 0.0608,
+      "precision": 0.0342,
+      "recall": 0.2758
+    },
+    "dropped_4_of_7": {
+      "f1": 0.0421,
+      "precision": 0.0227,
+      "recall": 0.2821
+    },
+    "dropped_5_of_7": {
+      "f1": 0.0256,
+      "precision": 0.0134,
+      "recall": 0.3053
+    }
+  },
+  "edge_quantization": {
+    "bf16": {
+      "f1": 0.1549,
+      "precision": 0.1031,
+      "recall": 0.3116,
+      "needed_Mbps_7cams_30fps": 103.22
+    },
+    "int8": {
+      "f1": 0.1546,
+      "precision": 0.103,
+      "recall": 0.3095,
+      "needed_Mbps_7cams_30fps": 51.61
+    },
+    "int4": {
+      "f1": 0.1344,
+      "precision": 0.1084,
+      "recall": 0.1768,
+      "needed_Mbps_7cams_30fps": 25.8
+    }
+  }
+}

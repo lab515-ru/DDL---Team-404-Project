@@ -1,0 +1,40 @@
+{
+  "encoder_ms_per_camera": 17.142716478556395,
+  "fusion_ms_for_V_views": 0.31058487948030233,
+  "views": 7,
+  "fps": 30.0,
+  "bytes_per_frame": {
+    "raw_frame_uint8": 388800,
+    "encoder_tokens_bf16": 985088,
+    "projected_features_bf16": 61440,
+    "detections_only_approx": 64
+  },
+  "needed_Mbps": {
+    "raw_frame_uint8": 653.184,
+    "encoder_tokens_bf16": 1654.94784,
+    "projected_features_bf16": 103.2192,
+    "detections_only_approx": 0.10752
+  },
+  "transfer_ms_per_frame_set": {
+    "raw_frame_uint8": {
+      "0.1Gbps": 217.728,
+      "1Gbps": 21.7728,
+      "10Gbps": 2.17728
+    },
+    "encoder_tokens_bf16": {
+      "0.1Gbps": 551.64928,
+      "1Gbps": 55.164928,
+      "10Gbps": 5.5164928
+    },
+    "projected_features_bf16": {
+      "0.1Gbps": 34.4064,
+      "1Gbps": 3.44064,
+      "10Gbps": 0.344064
+    },
+    "detections_only_approx": {
+      "0.1Gbps": 0.035840000000000004,
+      "1Gbps": 0.003584,
+      "10Gbps": 0.0003584
+    }
+  }
+}

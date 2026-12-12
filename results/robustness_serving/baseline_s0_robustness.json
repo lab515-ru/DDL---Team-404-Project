@@ -1,0 +1,55 @@
+{
+  "ckpt": "/pscratch/sd/w/wdeiasi/mvloc_runs/ckpt/wdeiasi_wt_mx_vitl/step_0003000",
+  "camera_dropout_curve": {
+    "dropped_0_of_7": {
+      "f1": 0.1078,
+      "precision": 0.0636,
+      "recall": 0.3516
+    },
+    "dropped_1_of_7": {
+      "f1": 0.0767,
+      "precision": 0.0437,
+      "recall": 0.3095
+    },
+    "dropped_2_of_7": {
+      "f1": 0.0596,
+      "precision": 0.033,
+      "recall": 0.3137
+    },
+    "dropped_3_of_7": {
+      "f1": 0.0367,
+      "precision": 0.0196,
+      "recall": 0.2926
+    },
+    "dropped_4_of_7": {
+      "f1": 0.0253,
+      "precision": 0.0133,
+      "recall": 0.2589
+    },
+    "dropped_5_of_7": {
+      "f1": 0.0136,
+      "precision": 0.0071,
+      "recall": 0.1853
+    }
+  },
+  "edge_quantization": {
+    "bf16": {
+      "f1": 0.1078,
+      "precision": 0.0636,
+      "recall": 0.3516,
+      "needed_Mbps_7cams_30fps": 103.22
+    },
+    "int8": {
+      "f1": 0.1078,
+      "precision": 0.0637,
+      "recall": 0.3516,
+      "needed_Mbps_7cams_30fps": 51.61
+    },
+    "int4": {
+      "f1": 0.1098,
+      "precision": 0.0662,
+      "recall": 0.3221,
+      "needed_Mbps_7cams_30fps": 25.8
+    }
+  }
+}
