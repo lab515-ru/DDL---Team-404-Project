@@ -18,3 +18,19 @@ Examples:
     SRC=bl_s2 sbatch -o $P/logs/%x-%j.out slurm/test_eval.sbatch
     SET=val sbatch -o $P/logs/%x-%j.out slurm/gifs.sbatch
 Output folders ($P/logs, $P/ckpt) are hardcoded to Leana's project; teammates copy the script and change them.
+
+## Alicia Tang — Additional Benchmark Job Scripts
+
+Additional Slurm scripts used for the ViT-Base
+experimental suite are maintained at the repository root.
+
+| Script | Purpose |
+|---|---|
+| [train_multi_atang7.sbatch](../train_multi_atang7.sbatch) | Full-length multi-domain training and batch size ablation |
+| [benchmark_workers_atang7.sbatch](../benchmark_workers_atang7.sbatch) | Data-loading worker sweep |
+| [benchmark_scaling_atang7.sbatch](../benchmark_scaling_atang7.sbatch) | Activation checkpointing and multi-node weak scaling |
+
+These scripts support comparisons of GPU memory,
+throughput, utilization, and communication overhead.
+
+See [experimental methodology](../analysis/atang7/README.md).
