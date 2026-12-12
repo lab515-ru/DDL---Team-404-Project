@@ -36,9 +36,9 @@ Compute nodes have no internet. Charges come from `sacct`, not run_data/node_hou
 | WILDTRACK | 7 | 355 | last 40 frames | none |
 | MultiviewX | 6 | 355 | last 40 frames | none |
 | EPFL-RLC | 3 | none | none | all 4,088 labeled cells (zero-shot) |
+
 MMPTRACK validation recordings are split by recording (even index -> validation, odd -> test), every 5th frame.
-Metric: own precision/recall/F1 (peaks above a threshold, one-to-one match within 0.5 m), NOT MODA. One threshold
-(0.6) for all domains, chosen on validation before the test split was used.
+Metric: own precision/recall/F1 (peaks above a threshold, one-to-one match within 0.5 m), NOT MODA. One threshold (0.6) for all domains, chosen on validation before the test split was used.
 
 ## Results (our own runs; details in run_data/README.md)
 | | ViT-L | ViT-B |
