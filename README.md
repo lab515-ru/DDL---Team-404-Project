@@ -23,7 +23,7 @@ training (speedup, efficiency, communication, memory); accuracy is the secondary
 | [results/](results/) | comparison GIFs only: val/ and testing/ |
 | [run_data/](run_data/) | run summaries, EPFL scores, early bird's-eye PNG/JSON, node-hours (small files) |
 
-## Quick start (Leana's layout; teammates change P and OUT in env.sh)
+## Quick start (Defaults to shared project layout; override PandOUTinenv.sh)
     source env.sh
     RUN=bl_s2 SEED=2 STEPS=10000 EVE=1000 sbatch -o $P/logs/%x-%j.out slurm/train_vitl.sbatch
     env RUN=eq_g8_s2 SEED=2 STEPS=5000 EVE=1000 sbatch -N 2 -o $P/logs/%x-%j.out slurm/train_multi.sbatch
