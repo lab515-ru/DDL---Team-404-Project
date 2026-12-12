@@ -56,7 +56,7 @@ Metric: own precision/recall/F1 (peaks above a threshold, one-to-one match withi
 
 ## Not done yet
 Camera-count evaluation, DDP-vs-FSDP memory test, activation-checkpointing ablation, Nsight/roofline,
-edge-vs-central benchmark, strong scaling at global batch 16, ViViT (optional), final test-set GIFs.
+edge-vs-central benchmark, strong scaling at global batch 16, ViViT (optional).
 
 ## Limitations
 Own metric, not MODA; validation and test share scenes and cameras with training (different people); WILDTRACK and
