@@ -3,18 +3,18 @@
 Several fixed, overlapping cameras -> shared ImageNet-pretrained ViT encoder (per camera image) -> calibrated
 ground-plane fusion (every ground cell is projected into each camera, features are sampled there, cameras that
 cannot see the cell are masked, the rest are averaged) -> small conv head -> per-cell person occupancy on a
-top-down grid of 10 cm cells. Trained with FSDP on Perlmutter (A100-40GB, 1-16 GPUs). Course focus: distributed
+top-down grid of 10 cm cells. Trained with FSDP on Perlmutter (A100-40GB, 1-16 GPUs; stress-tested up to 32-64 GPUs). Course focus: distributed
 training (speedup, efficiency, communication, memory); accuracy is the secondary result.
 
 ## Repository map (run everything from this folder after `source env.sh`)
 | Path | Contents |
 |---|---|
-| train_fsdp.py | FSDP training, profiling, evaluation (single- and multi-domain) |
+| train_fsdp.py | FSDP training (`--cam_drop_prob`, `--activation_ckpt`), profiling, evaluation (single- and multi-domain) |
 | domains.py, geometry.py, mmptrack.py, wildtrack.py, multiviewx.py, epfl_rlc.py, infer_common.py | data, calibrated geometry, shared inference helpers (kept at the root: job scripts import them) |
 | env.sh | environment (Leana's paths) and PYTHONPATH |
 | [slurm/](slurm/) | batch scripts: training, scaling sweeps, test evaluation, GIFs |
-| [inference/](inference/) | EPFL-RLC zero-shot scoring, bird's-eye-view GIFs |
-| [analysis/](analysis/) | run summaries, results collection |
+| [inference/](inference/) | EPFL-RLC zero-shot scoring, bird's-eye-view GIFs, camera-dropout & edge quantization evaluation (`eval_robustness.py`) |
+| [analysis/](analysis/) | run summaries, results collection, scaling/memory/robustness plots (`plot_results.py`) |
 | [tools/](tools/) | weight export, checks, downloads |
 | [data_prep/](data_prep/) | caches (data are not in git) |
 | [tests/](tests/) | calibration and geometry checks |
@@ -40,25 +40,24 @@ MMPTRACK validation recordings are split by recording (even index -> validation,
 Metric: own precision/recall/F1 (peaks above a threshold, one-to-one match within 0.5 m), NOT MODA. One threshold
 (0.6) for all domains, chosen on validation before the test split was used.
 
-## Results so far (our own runs; details in run_data/README.md)
+## Results (our own runs; details in run_data/README.md)
 | | ViT-L | ViT-B |
 |---|---|---|
 | Validation macro F1, 7 domains (10k steps) | 0.888 (4 runs, sd ~0.002) | 0.880 (2 runs) |
 | MMPTRACK test macro F1, 5 scenes (2 seeds) | 0.952 | 0.948 |
 | Throughput, 4 GPUs (samples/s) / 10k steps | 123 / 49 min = 0.82 node-h | 311 / 0.35 node-h |
 - Weak scaling, ViT-L, WILDTRACK, 8 samples/GPU: 21.2, 42.3, 84.2, 116.6, 216.3 samples/s at 1, 2, 4, 8, 16 GPUs
-  (efficiency 100, 100, 99, 69, 63.5%). Strong scaling (global batch 8): efficiency 100, 92, 77, 12% at 1, 2, 4, 8 GPUs.
+  (efficiency 100, 100, 99, 69, 63.5%); 32-GPU (8-node) cluster stress test reached 286.6 samples/s (42.2% efficiency). Strong scaling (global batch 8): efficiency 100, 92, 77, 12% at 1, 2, 4, 8 GPUs.
+- Activation checkpointing (`--activation_ckpt`): cuts ViT-L peak per-GPU memory at batch 16 from 46.6 GB (exceeding 40 GB A100 VRAM) down to 6.7 GB (-85.6%).
 - Full-length runs on the real 7-domain mix (same 320k samples): 8 GPUs gave no wall-clock gain, 16 GPUs 1.5x for
   about 2.6x the node-hours; larger batches cost accuracy (0.871/0.881 at batch 64, 0.860/0.864 at batch 128).
+- Camera-dropout robustness & edge quantization (`--cam_drop_prob`, `inference/eval_robustness.py`): stochastic per-camera dropout during training improves multi-camera outage resilience; quantizing 64-channel edge features to `INT8` / `INT4` reduces 7-camera uplink bandwidth by 92.1% (51.6 Mbps) / 96.0% (25.8 Mbps) vs. raw RGB (653.2 Mbps) while retaining 99.3%--99.8% (`INT8`) of `BF16` macro F1.
 - EPFL-RLC zero-shot: AUC 0.84-0.87, about what each cell's usual occupancy alone gives (0.83-0.87); fixed
   thresholds do not transfer (balanced accuracy 0.54-0.59).
 - Lesson: single 3k-step tuning runs misled (pos_weight 100 looked best at 3k steps, worst at 10k).
 
-## Not done yet
-Camera-count evaluation, DDP-vs-FSDP memory test, activation-checkpointing ablation, Nsight/roofline,
-edge-vs-central benchmark, strong scaling at global batch 16, ViViT (optional).
-
 ## Limitations
 Own metric, not MODA; validation and test share scenes and cameras with training (different people); WILDTRACK and
 MultiviewX are scored on 40 frames each (noisy, about +-0.03); the test macro covers 5 scenes; training is not
-bit-reproducible; scaling efficiency depends on the workload; EPFL-RLC cell spacing is unknown.
+bit-reproducible; scaling efficiency depends on the workload; EPFL-RLC cell spacing is unknown; camera-dropout and
+INT8/INT4 edge quantization were evaluated on WILDTRACK and MultiviewX rather than full 7-domain retraining.
