@@ -20,7 +20,7 @@ training (speedup, efficiency, communication, memory); accuracy is the secondary
 | [tests/](tests/) | calibration and geometry checks |
 | [legacy/](legacy/) | early per-scene experiments |
 | [benchmarks/](benchmarks/) | ViT-L benchmark, teammate benchmarks |
-| [results/](results/) | comparison GIFs only: val/ and testing/ |
+| [results/](results/) | comparison GIFs and recorded benchmark measurements |
 | [run_data/](run_data/) | run summaries, EPFL scores, early bird's-eye PNG/JSON, node-hours (small files) |
 
 ## Quick start (Leana's layout; teammates change P and OUT in env.sh)
@@ -55,10 +55,42 @@ Metric: own precision/recall/F1 (peaks above a threshold, one-to-one match withi
 - Lesson: single 3k-step tuning runs misled (pos_weight 100 looked best at 3k steps, worst at 10k).
 
 ## Not done yet
-Camera-count evaluation, DDP-vs-FSDP memory test, activation-checkpointing ablation, Nsight/roofline,
+Camera-count evaluation, DDP-vs-FSDP memory test, Nsight/roofline,
 edge-vs-central benchmark, strong scaling at global batch 16, ViViT (optional), final test-set GIFs.
 
 ## Limitations
 Own metric, not MODA; validation and test share scenes and cameras with training (different people); WILDTRACK and
 MultiviewX are scored on 40 frames each (noisy, about +-0.03); the test macro covers 5 scenes; training is not
 bit-reproducible; scaling efficiency depends on the workload; EPFL-RLC cell spacing is unknown.
+
+## Individual Contributions — Alicia Tang
+
+Alicia Tang (atang7 / atang74) conducted 16 systematic
+ViT-Base distributed training experiments on NERSC
+Perlmutter, in addition to preliminary FSDP benchmarks.
+
+- Six activation-checkpointing and weak scaling experiments
+  across 4, 8, and 16 GPUs.
+- Six full-length 10,000-step training experiments
+  investigating batch size and checkpointing across two seeds.
+- Four data-loading worker ablation experiments.
+
+| Benchmark | Key finding |
+|---|---|
+| Activation checkpointing | 76-78% reduction in peak allocated GPU memory |
+| 16-GPU memory | 9.64 GB without AC vs. 2.13 GB with AC |
+| Weak scaling, 4 to 16 GPUs | 2.24x throughput without AC; 2.40x with AC |
+| Relative scaling efficiency | 55.9% without AC; 60.0% with AC |
+| Batch size, 8 to 16 | GPU utilization increased from 86.88% to 91.76% |
+| Worker count, 2 to 8 | 37.7% reduction in measured NCCL kernel time |
+
+Additional contributions include job configuration,
+experiment execution, performance profiling, results
+collection, comparative analysis, and presentation
+of the ViT-Base benchmark findings.
+
+See [individual analysis and experimental methodology](analysis/atang7/README.md)
+and [experiment inventory](analysis/atang7/experiment_inventory.csv).
+
+NCCL kernel time includes peer waiting and is not
+a direct measurement of network bandwidth.
