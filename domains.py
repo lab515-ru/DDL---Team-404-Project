@@ -36,18 +36,24 @@ def _wt(a):
     from wildtrack import WildtrackDataset
     from geometry import make_geometry
     g = (360, 120)
-    full = WildtrackDataset(a.wt_root, IMG, g, cache=a.wt_cache)
+    ihw = (getattr(a, "img_h", 270), getattr(a, "img_w", 480))
+    fhw = (ihw[0] // 16, ihw[1] // 16)
+    cache = a.wt_cache if ihw == (270, 480) else None
+    full = WildtrackDataset(a.wt_root, ihw, g, cache=cache)
     tr, va = _frames(full, a.dom_holdout)
-    return Domain("wildtrack", 7, g, make_geometry("wildtrack", a.wt_root, IMG, g, FEAT), tr, va, None)
+    return Domain("wildtrack", 7, g, make_geometry("wildtrack", a.wt_root, ihw, g, fhw), tr, va, None)
 
 
 def _mx(a):
     from multiviewx import MultiviewXDataset
     from geometry import make_geometry
     g = (160, 250)
-    full = MultiviewXDataset(a.mx_root, IMG, g, cache=a.mx_cache)
+    ihw = (getattr(a, "img_h", 270), getattr(a, "img_w", 480))
+    fhw = (ihw[0] // 16, ihw[1] // 16)
+    cache = a.mx_cache if ihw == (270, 480) else None
+    full = MultiviewXDataset(a.mx_root, ihw, g, cache=cache)
     tr, va = _frames(full, a.dom_holdout)
-    return Domain("multiviewx", 6, g, make_geometry("multiviewx", a.mx_root, IMG, g, FEAT), tr, va, None)
+    return Domain("multiviewx", 6, g, make_geometry("multiviewx", a.mx_root, ihw, g, fhw), tr, va, None)
 
 
 def build_domains(a):

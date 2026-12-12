@@ -1,0 +1,13 @@
+{
+  "name": "bl_s2_mmp_retail_test_rec0",
+  "frames": 40,
+  "thr": 0.6,
+  "tp": 261,
+  "fp": 0,
+  "fn": 19,
+  "precision": 1.0,
+  "recall": 0.9321428571428572,
+  "f1": 0.9648798521256932,
+  "cams": 6,
+  "label": "retail test validation__64pm__retail_1"
+}

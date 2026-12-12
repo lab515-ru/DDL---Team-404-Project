@@ -71,6 +71,7 @@ def parse():
     p.add_argument("--eval_thr", type=float, nargs="+", default=[0.3, 0.5, 0.7, 0.9])
     p.add_argument("--pos_weight", type=float, default=1.0)
     p.add_argument("--fusion", default="mean", choices=["mean", "calibrated"])
+    p.add_argument("--cam_drop_prob", type=float, default=0.0, help="per-camera dropout prob during training")
     p.add_argument("--real_set", default="wildtrack", choices=["wildtrack", "multiviewx", "mmptrack"])
     p.add_argument("--cache", default=None, help="packed .npy from cache_wildtrack.py")
     p.add_argument("--model", default="vit_base_patch16_224")
@@ -136,6 +137,7 @@ class MultiViewViT(nn.Module):
             nn.Conv2d(a.proj_ch, a.proj_ch, 3, padding=1), nn.ReLU(),
             nn.Conv2d(a.proj_ch, 1, 1))
         self.grid = (a.grid_h, a.grid_w)
+        self.cam_drop_prob = getattr(a, "cam_drop_prob", 0.0)
         self.geos = None
         self.geo = None
         if getattr(a, "fusion", "mean") == "calibrated" and not getattr(a, "multi", False):
@@ -171,6 +173,12 @@ class MultiViewViT(nn.Module):
         m = mask.repeat(b, 1, 1).unsqueeze(1)
         s = (s * m).view(b, v, *s.shape[1:])
         m = m.view(b, v, *m.shape[1:])
+        if self.training and self.cam_drop_prob > 0.0 and v > 1:
+            keep = (torch.rand(b, v, 1, 1, 1, device=s.device) > self.cam_drop_prob).to(m.dtype)
+            all_dropped = (keep.sum(dim=1, keepdim=True) == 0)
+            keep = torch.where(all_dropped, torch.ones_like(keep), keep)
+            s = s * keep
+            m = m * keep
         return self.head((s.sum(1) / m.sum(1).clamp(min=1)).to(dt))
 
     def forward(self, views, dom=0):       # (B,V,3,H,W)

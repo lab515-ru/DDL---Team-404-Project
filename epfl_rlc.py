@@ -64,10 +64,25 @@ def load_views(root, fr):
     return torch.from_numpy(np.stack(ims)).permute(0, 3, 1, 2).float() / 255
 
 
+def _rankdata(a):
+    a = np.asarray(a, dtype=np.float64)
+    order = np.argsort(a, kind="mergesort")
+    ranks = np.empty_like(order, dtype=np.float64)
+    ranks[order] = np.arange(1, len(a) + 1, dtype=np.float64)
+    s = a[order]
+    i = 0
+    while i < len(s):
+        j = i + 1
+        while j < len(s) and s[j] == s[i]:
+            j += 1
+        if j - i > 1:
+            ranks[order[i:j]] = 0.5 * (i + 1 + j)
+        i = j
+    return ranks
+
 @torch.no_grad()
 def evaluate_epfl(model, root, rank, bs=4):
     """Per-cell occupied/free scoring. Needs --fusion calibrated. All ranks run forward."""
-    from scipy.stats import rankdata
     inner = model.module if hasattr(model, "module") else model
     assert inner.geo is not None, "run with --fusion calibrated"
     old = inner.geo
@@ -89,7 +104,7 @@ def evaluate_epfl(model, root, rank, bs=4):
     if rank != 0:
         return None
     pos, neg = np.array(pos), np.array(neg)
-    r = rankdata(np.concatenate([pos, neg]))
+    r = _rankdata(np.concatenate([pos, neg]))
     auc = (r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg))
     thr = float(np.median(np.concatenate([pos, neg])))      # balanced classes, so median threshold
     return {"frames": len(keys), "n_pos": len(pos), "n_neg": len(neg), "auc": float(auc),
